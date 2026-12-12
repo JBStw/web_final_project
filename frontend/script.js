@@ -9,3 +9,9 @@ fetch(`${API_URL}/api/health`)
     .catch(() => {
         document.querySelector("#status").textContent = "連不到後端 ❌";
     });
+
+fetch(`${API_URI}/api/notes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: "第一筆資料" }),
+}).then((r) => r.json()).then(console.log);
