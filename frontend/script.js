@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:3000";
+const API_URL = "https://web-final-project-eeho.onrender.com";
 
 fetch(`${API_URL}/api/health`)
     .then((res) => res.json())
