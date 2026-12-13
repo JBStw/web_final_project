@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><meta charset="UTF-8" /><title>API 測試</title></head>
+<body>
+    <button id="create">新增一筆</button>
+    <button id="read">讀取全部</button>
+    <pre id="output"></pre>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+        const out = document.querySelector("#output");
+
+        document.querySelector("#create").onclick = async () => {
+        const res = await fetch(`${API_URL}/api/notes`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: "第一筆資料" }),
+        });
+        out.textContent = JSON.stringify(await res.json(), null, 2);
+        };
+
+        document.querySelector("#read").onclick = async () => {
+        const res = await fetch(`${API_URL}/api/notes`);
+        out.textContent = JSON.stringify(await res.json(), null, 2);
+        };
+    </script>
+</body>
+</html>
