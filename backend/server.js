@@ -15,21 +15,71 @@ mongoose
     .then(() => console.log("MongoDB 連線成功"))
     .catch((err) => console.error("MongoDB 連線失敗:", err.message));
 
-const noteSchema = new mongoose.Schema({
-    text: String,
-    createdAt: { type: Date, default: Date.now },
-});
-const Note = mongoose.model("Note", noteSchema);
+// CRUD 範例寫法
+const Note = mongoose.model("Note", new mongoose.Schema(
+    {
+        text: { type: String, required: true, trim: true },
+        createdAt: { type: Date, default: Date.now },
+    }
+));
 
+// Create
 app.post("/api/notes", async (req, res) => {
-    const note = await Note.create({ text: req.body.text });
-    res.json(note);
+    try {
+        const note = await Note.create({ text: req.body.text });
+        res.status(201).json(note);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
 });
 
+// Read All
 app.get("/api/notes", async (req, res) => {
-    const notes = await Note.find().sort({ createdAt: -1 });
-    res.json(notes);
+    try {
+        const notes = await Note.find().sort({ createdAt: -1 });
+        res.json(notes);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
+
+// Read single data
+app.get("/api/notes/:id", async (req, res) => {
+    try {
+        const note = await Note.findById(req.params.id);
+        if (!note) return res.status(404).json({ error: "找不到這筆資料" });
+        res.json(note);
+    } catch (err) {
+        res.status(400).json({ error: "id 格式錯誤" });
+    }
+});
+
+// Update
+app.put("/api/notes/:id", async (req, res) => {
+    try {
+        const note = await Note.findByIdAndUpdate(
+            req.params.id,
+            { text: req.body.text },
+            { new: true, runValidators: true }
+        );
+        if (!note) return res.status(404).json({ error: "找不到這筆資料" });
+        res.json(note);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// Delete
+app.delete("/api/notes/:id", async (req, res) => {
+    try {
+        const note = await Note.findByIdAndDelete(req.params.id);
+        if (!note) return res.status(404).json({ error: "找不到這筆資料" });
+        res.json({ message: "已刪除", id: note._id });
+    } catch (err) {
+        res.status(400).json({ error: "id 格式錯誤" });
+    }
+});
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server on ${PORT}`));
