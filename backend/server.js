@@ -89,7 +89,7 @@ const Note = mongoose.model("Note", new mongoose.Schema(
 ));
 
 // Create
-app.post("/api/notes", async (req, res) => {
+app.post("/api/notes", auth, async (req, res) => {
     try {
         const note = await Note.create({ text: req.body.text });
         res.status(201).json(note);
@@ -99,7 +99,7 @@ app.post("/api/notes", async (req, res) => {
 });
 
 // Read All
-app.get("/api/notes", async (req, res) => {
+app.get("/api/notes", auth, async (req, res) => {
     try {
         const notes = await Note.find().sort({ createdAt: -1 });
         res.json(notes);
@@ -109,7 +109,7 @@ app.get("/api/notes", async (req, res) => {
 });
 
 // Read single data
-app.get("/api/notes/:id", async (req, res) => {
+app.get("/api/notes/:id", auth, async (req, res) => {
     try {
         const note = await Note.findById(req.params.id);
         if (!note) return res.status(404).json({ error: "找不到這筆資料" });
@@ -120,7 +120,7 @@ app.get("/api/notes/:id", async (req, res) => {
 });
 
 // Update
-app.put("/api/notes/:id", async (req, res) => {
+app.put("/api/notes/:id", auth, async (req, res) => {
     try {
         const note = await Note.findByIdAndUpdate(
             req.params.id,
@@ -135,7 +135,7 @@ app.put("/api/notes/:id", async (req, res) => {
 });
 
 // Delete
-app.delete("/api/notes/:id", async (req, res) => {
+app.delete("/api/notes/:id", auth, async (req, res) => {
     try {
         const note = await Note.findByIdAndDelete(req.params.id);
         if (!note) return res.status(404).json({ error: "找不到這筆資料" });
