@@ -15,6 +15,32 @@ mongoose
     .then(() => console.log("MongoDB 連線成功"))
     .catch((err) => console.error("MongoDB 連線失敗:", err.message));
 
+const User_account = mongoose.model("User_account", new mongoose.Schema(
+    {
+        user: { type: String, required: true, unique: true, trim: true },
+        password: { type: String, required: true, trim: true }
+    }
+))
+
+const bcrypt = require("bcrypt");
+app.post("/api/register", async (req, res) => {
+    try {
+        const { username, password } = req.body;
+        if (!username || !password || password.length < 6) {
+        return res.status(400).json({ error: "帳號必填，密碼至少 6 碼" });
+        }
+
+        const hash = await bcrypt.hash(password, 10); // 10 是加密強度
+        await User_account.create({ username, password: hash });
+        res.status(201).json({ message: "註冊成功" });
+    } catch (err) {
+        if (err.code === 11000) {
+        return res.status(409).json({ error: "帳號已存在" });
+        }
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // CRUD 範例寫法
 const Note = mongoose.model("Note", new mongoose.Schema(
     {
