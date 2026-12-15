@@ -2,6 +2,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 
+const jwt = require("jsonwebtoken");
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -15,6 +17,21 @@ mongoose
     .then(() => console.log("MongoDB 連線成功"))
     .catch((err) => console.error("MongoDB 連線失敗:", err.message));
 
+//身分驗證
+function auth(req, res, next) {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    if (!token) return res.status(401).json({ error: "請先登入" });
+
+    try {
+        req.user = jwt.verify(token, process.env.JWT_SECRET); // 驗證成功，取得 id、username
+        next(); // 放行，繼續執行路由
+    } catch (err) {
+        res.status(401).json({ error: "登入已失效，請重新登入" });
+    }
+}
+
+//帳號管理
 const User_account = mongoose.model("User_account", new mongoose.Schema(
     {
         username: { type: String, required: true, unique: true, trim: true },
@@ -52,6 +69,12 @@ app.post("/api/login", async (req, res) => {
         if (!ok) return res.status(401).json({ error: "帳號或密碼錯誤" });
 
         res.json({ message: "登入成功", username: user.username });
+        const token = jwt.sign(
+            { id: user._id, username: user.username }, // 放進 token 的資料（不要放密碼）
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" } // 7 天後過期
+        );
+        res.json({ message: "登入成功", token, username: user.username });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
