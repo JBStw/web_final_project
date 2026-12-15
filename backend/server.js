@@ -68,7 +68,6 @@ app.post("/api/login", async (req, res) => {
         const ok = await bcrypt.compare(password, user.password);
         if (!ok) return res.status(401).json({ error: "帳號或密碼錯誤" });
 
-        res.json({ message: "登入成功", username: user.username });
         const token = jwt.sign(
             { id: user._id, username: user.username }, // 放進 token 的資料（不要放密碼）
             process.env.JWT_SECRET,
