@@ -18,7 +18,7 @@ mongoose
 const User_account = mongoose.model("User_account", new mongoose.Schema(
     {
         user: { type: String, required: true, unique: true, trim: true },
-        password: { type: String, required: true, trim: true }
+        password: { type: String, required: true, trim: true } //store hash
     }
 ))
 
@@ -37,6 +37,22 @@ app.post("/api/register", async (req, res) => {
         if (err.code === 11000) {
         return res.status(409).json({ error: "帳號已存在" });
         }
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post("/api/login", async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        const user = await User_account.findOne({ username });
+        if (!user) return res.status(401).json({ error: "帳號或密碼錯誤" });
+
+        const ok = await bcrypt.compare(password, user.password);
+        if (!ok) return res.status(401).json({ error: "帳號或密碼錯誤" });
+
+        res.json({ message: "登入成功", username: user.username });
+    } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
