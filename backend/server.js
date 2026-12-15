@@ -17,7 +17,7 @@ mongoose
 
 const User_account = mongoose.model("User_account", new mongoose.Schema(
     {
-        user: { type: String, required: true, unique: true, trim: true },
+        username: { type: String, required: true, unique: true, trim: true },
         password: { type: String, required: true, trim: true } //store hash
     }
 ))
