@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NTOU 考古題題庫</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 48px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 520px;
+            padding: 28px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .title-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .title-group h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .title-group p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .icon-lg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .status-badge.is-logged-in {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.is-logged-in .status-dot {
+            background: #16a34a;
+        }
+
+        .section {
+            margin-top: 24px;
+        }
+
+        .is-hidden {
+            display: none;
+        }
+
+        .section-title {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .section-title .icon {
+            color: #2563eb;
+        }
+
+        .field {
+            margin-bottom: 12px;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        .btn-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.08s;
+        }
+
+        button:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .btn-danger {
+            background: #fff1f2;
+            border-color: #fecdd3;
+            color: #be123c;
+        }
+
+        .btn-danger:hover {
+            background: #ffe4e6;
+            border-color: #fda4af;
+        }
+
+        .btn-warn {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .btn-warn:hover {
+            background: #fef3c7;
+            border-color: #fcd34d;
+        }
+
+        .output-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        pre {
+            margin: 0;
+            padding: 16px;
+            min-height: 110px;
+            max-height: 320px;
+            overflow: auto;
+            border-radius: 12px;
+            border-left: 4px solid #475569;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        pre[data-state="ok"] {
+            border-left-color: #22c55e;
+        }
+
+        pre[data-state="error"] {
+            border-left-color: #ef4444;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 24px 12px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .btn-grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <header class="card-header">
+            <div class="title-row">
+                <div class="title-icon">
+                    <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect>
+                        <rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect>
+                        <line x1="6" x2="6.01" y1="6" y2="6"></line>
+                        <line x1="6" x2="6.01" y1="18" y2="18"></line>
+                    </svg>
+                </div>
+                <div class="title-group">
+                    <h1>NTOU 考古題題庫</h1>
+                    <p>使用者登入中心</p>
+                </div>
+            </div>
+            <div id="statusBadge" class="status-badge">
+                <span class="status-dot"></span>
+                <span id="status">未登入</span>
+            </div>
+        </header>
+
+        <section class="section">
+            <h2 class="section-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="7.5" cy="15.5" r="5.5"></circle>
+                    <path d="m21 2-9.6 9.6"></path>
+                    <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+                </svg>
+                <span>1. 註冊 / 登入 / 登出</span>
+            </h2>
+            <div class="field">
+                <label for="username">帳號</label>
+                <input id="username" type="text" placeholder="請輸入帳號" />
+            </div>
+            <div class="field">
+                <label for="password">密碼</label>
+                <input id="password" type="password" placeholder="至少 6 碼" />
+            </div>
+            <div class="btn-grid-3">
+                <button id="register" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <line x1="19" x2="19" y1="8" y2="14"></line>
+                        <line x1="22" x2="16" y1="11" y2="11"></line>
+                    </svg>
+                    <span>註冊</span>
+                </button>
+                <button id="login" type="button" class="btn-primary">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                        <polyline points="10 17 15 12 10 7"></polyline>
+                        <line x1="15" x2="3" y1="12" y2="12"></line>
+                    </svg>
+                    <span>登入</span>
+                </button>
+                <button id="logout" type="button" class="btn-danger">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" x2="9" y1="12" y2="12"></line>
+                    </svg>
+                    <span>登出</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="notesSection" class="section is-hidden">
+            <h2 class="section-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" x2="8" y1="13" y2="13"></line>
+                    <line x1="16" x2="8" y1="17" y2="17"></line>
+                    <line x1="10" x2="8" y1="9" y2="9"></line>
+                </svg>
+                <span>2. 筆記測試</span>
+            </h2>
+            <div class="field">
+                <label for="noteText">筆記內容</label>
+                <input id="noteText" type="text" placeholder="筆記內容" value="需要登入才能新增" />
+            </div>
+            <div class="btn-stack">
+                <button id="readAll" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="8" x2="21" y1="6" y2="6"></line>
+                        <line x1="8" x2="21" y1="12" y2="12"></line>
+                        <line x1="8" x2="21" y1="18" y2="18"></line>
+                        <line x1="3" x2="3.01" y1="6" y2="6"></line>
+                        <line x1="3" x2="3.01" y1="12" y2="12"></line>
+                        <line x1="3" x2="3.01" y1="18" y2="18"></line>
+                    </svg>
+                    <span>讀取全部（不需登入）</span>
+                </button>
+                <button id="createNoToken" type="button" class="btn-warn">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                    </svg>
+                    <span>不帶 token 新增（預期 401）</span>
+                </button>
+                <button id="createWithToken" type="button" class="btn-primary">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                    <span>帶 token 新增（預期 201）</span>
+                </button>
+                <button id="createBadToken" type="button" class="btn-danger">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M12 8v4"></path>
+                        <path d="M12 16h.01"></path>
+                    </svg>
+                    <span>帶亂改的 token 新增（預期 401）</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="output-section">
+            <h2 class="section-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5"></polyline>
+                    <line x1="12" x2="20" y1="19" y2="19"></line>
+                </svg>
+                <span>回傳結果</span>
+            </h2>
+            <pre id="output" data-state="idle">尚未發送請求</pre>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = "https://web-final-project-testing-login.onrender.com";
+        const out = document.querySelector("#output");
+        const statusEl = document.querySelector("#status");
+        const statusBadge = document.querySelector("#statusBadge");
+
+        function updateStatus() {
+            const token = localStorage.getItem("token");
+            const name = localStorage.getItem("username");
+            statusEl.textContent = token ? `已登入（${name}）` : "未登入";
+            statusBadge.classList.toggle("is-logged-in", Boolean(token));
+        }
+
+        async function request(path, { method = "GET", body, token } = {}) {
+            const headers = {};
+            if (body) headers["Content-Type"] = "application/json";
+            if (token) headers["Authorization"] = `Bearer ${token}`;
+
+            try {
+                const res = await fetch(`${API_URL}${path}`, {
+                    method,
+                    headers,
+                    body: body ? JSON.stringify(body) : undefined,
+                });
+                const data = await res.json();
+                out.dataset.state = res.ok ? "ok" : "error";
+                out.textContent = `狀態碼：${res.status}\n` + JSON.stringify(data, null, 2);
+                return { res, data };
+            } catch (err) {
+                out.dataset.state = "error";
+                out.textContent = "連線失敗：" + err.message;
+                return {};
+            }
+        }
+
+        function getAccount() {
+            return {
+                username: document.querySelector("#username").value,
+                password: document.querySelector("#password").value,
+            };
+        }
+
+        document.querySelector("#register").onclick = () =>
+            request("/api/register", { method: "POST", body: getAccount() });
+
+        document.querySelector("#login").onclick = async () => {
+            const { res, data } = await request("/api/login", {
+                method: "POST",
+                body: getAccount(),
+            });
+            if (res && res.ok && data.token) {
+                localStorage.setItem("token", data.token);
+                localStorage.setItem("username", data.username);
+            }
+            updateStatus();
+        };
+
+        document.querySelector("#logout").onclick = () => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("username");
+            out.dataset.state = "idle";
+            out.textContent = "已登出（token 已清除）";
+            updateStatus();
+        };
+
+        document.querySelector("#readAll").onclick = () => request("/api/notes");
+
+        function noteBody() {
+            return { text: document.querySelector("#noteText").value };
+        }
+
+        document.querySelector("#createNoToken").onclick = () =>
+            request("/api/notes", { method: "POST", body: noteBody() });
+
+        document.querySelector("#createWithToken").onclick = () =>
+            request("/api/notes", {
+                method: "POST",
+                body: noteBody(),
+                token: localStorage.getItem("token"),
+            });
+
+        document.querySelector("#createBadToken").onclick = () =>
+            request("/api/notes", {
+                method: "POST",
+                body: noteBody(),
+                token: (localStorage.getItem("token") || "abc") + "x",
+            });
+
+        updateStatus();
+    </script>
+</body>
+</html>
