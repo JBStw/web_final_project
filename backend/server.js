@@ -9,13 +9,24 @@ app.use(cors());
 app.use(express.json({ limit: "5mb" }));
 
 app.get("/", (req, res) => res.send("Backend is running!"));
-app.get("/api/health", (req, res) => res.json({ ok: true }));
+/*app.get("/api/health", (req, res) => res.json({ ok: true }));  2026.12.17未修改前*/
 
 const isStr = (v) => typeof v === "string";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const lessonExists = (lesson, teacher) => Lessons.exists({ lesson, teacher });
 
 const mongoose = require("mongoose");
+
+app.get("/api/health", (req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+        return res.status(503).json({
+            ok: false,
+            error: "資料庫尚未連線或目前連線異常",
+        });
+    }
+    res.json({ ok: true });
+});
+
 mongoose
     .connect(process.env.MONGODB_URI)
     .then(() => console.log("MongoDB 連線成功"))
