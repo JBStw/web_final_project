@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學科筆記與檔案分享平台</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      color: var(--text-main);
+    }
+
+    /* 控制面板：新增學科 & 上傳檔案 */
+    .control-panel {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .control-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
+    }
+
+    .panel-box h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: var(--primary);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-row > * {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    input[type="file"] {
+      font-size: 0.9rem;
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* 主內容區：左側時間軸 + 右側檔案列表 */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 時間軸樣式 */
+    .timeline-sidebar {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .timeline-sidebar h3 {
+      font-size: 1.05rem;
+      margin-bottom: 16px;
+    }
+
+    .timeline-list {
+      position: relative;
+      padding-left: 18px;
+      border-left: 2px solid var(--border);
+    }
+
+    .timeline-year {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 14px;
+      margin-bottom: 6px;
+      position: relative;
+    }
+
+    .timeline-year::before {
+      content: "";
+      position: absolute;
+      left: -23px;
+      top: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .timeline-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 10px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .timeline-item:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .timeline-item.active {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* 檔案卡片與留言區 */
+    .file-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .file-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge-subject {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-term {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .file-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .download-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: #10b981;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .download-btn:hover {
+      background: #059669;
+    }
+
+    .file-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    /* 留言區塊 */
+    .comments-section {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    .comments-section h4 {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .comment-list {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comment-item {
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .comment-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .comment-meta strong {
+      color: var(--text-main);
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .comment-form input[name="author"] {
+      width: 120px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      background: var(--card-bg);
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>課程資料與筆記共享平台</h1>
+  </header>
+
+  <!-- 上方操作區：新增學科 & 上傳檔案 -->
+  <section class="control-panel">
+    <!-- 1. 新增學科分類 -->
+    <div class="panel-box">
+      <h2>1. 新增學科分類</h2>
+      <form id="subjectForm">
+        <div class="form-group">
+          <label for="newSubject">學科名稱</label>
+          <input type="text" id="newSubject" placeholder="例如：資料結構、線性代數" required>
+        </div>
+        <button type="submit">新增分類</button>
+      </form>
+    </div>
+
+    <!-- 2. 上傳檔案 -->
+    <div class="panel-box">
+      <h2>2. 上傳課程檔案</h2>
+      <form id="uploadForm">
+        <div class="form-row form-group">
+          <div>
+            <label for="fileYear">年份</label>
+            <select id="fileYear" required>
+              <option value="2026">2026 年</option>
+              <option value="2025">2025 年</option>
+              <option value="2024">2024 年</option>
+            </select>
+          </div>
+          <div>
+            <label for="fileSemester">學期</label>
+            <select id="fileSemester" required>
+              <option value="上學期">上學期</option>
+              <option value="下學期">下學期</option>
+              <option value="暑期">暑期</option>
+            </select>
+          </div>
+          <div>
+            <label for="fileSubject">學科分類</label>
+            <select id="fileSubject" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fileDesc">檔案說明</label>
+          <input type="text" id="fileDesc" placeholder="簡述這份檔案的內容（例如：期中考重點整理）" required>
+        </div>
+        <div class="form-group">
+          <label for="fileInput">選擇檔案</label>
+          <input type="file" id="fileInput" required>
+        </div>
+        <button type="submit">上傳並發布</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 下方主要內容區：時間軸 + 檔案列表 -->
+  <div class="main-layout">
+    <!-- 時間軸篩選器 -->
+    <aside class="timeline-sidebar">
+      <h3>時間軸篩選</h3>
+      <div class="timeline-list" id="timelineContainer"></div>
+    </aside>
+
+    <!-- 檔案與留言展示區 -->
+    <main id="fileListContainer"></main>
+  </div>
+</div>
+
+<script>
+  // 初始資料狀態
+  let subjects = ['演算法', '數位邏輯設計', '計算機組織'];
+  let currentFilter = 'ALL'; // 'ALL' 或 '2026-上學期' 格式
+
+  let filesData = [
+    {
+      id: 1,
+      year: '2026',
+      semester: '上學期',
+      subject: '數位邏輯設計',
+      fileName: 'VHDL_狀態機設計筆記.pdf',
+      desc: '包含 Moore 與 Mealy 狀態機的 VHDL 寫法與模擬波形注意事項。',
+      fileUrl: '#',
+      comments: [
+        { author: '同學A', text: '感謝分享！這份狀態機的範例非常清楚。', time: '2026-10-15 14:20' }
+      ]
+    },
+    {
+      id: 2,
+      year: '2025',
+      semester: '下學期',
+      subject: '演算法',
+      fileName: '圖論與DFS_BFS習題詳解.pdf',
+      desc: '整理了深度優先搜尋與最短路徑的常見考題。',
+      fileUrl: '#',
+      comments: []
+    }
+  ];
+
+  // DOM 元素參考
+  const subjectForm = document.getElementById('subjectForm');
+  const newSubjectInput = document.getElementById('newSubject');
+  const fileSubjectSelect = document.getElementById('fileSubject');
+  const uploadForm = document.getElementById('uploadForm');
+  const timelineContainer = document.getElementById('timelineContainer');
+  const fileListContainer = document.getElementById('fileListContainer');
+
+  // 渲染學科下拉選單
+  function renderSubjectOptions() {
+    fileSubjectSelect.innerHTML = subjects
+      .map(sub => `<option value="${sub}">${sub}</option>`)
+      .join('');
+  }
+
+  // 渲染左側年份與學期時間軸
+  function renderTimeline() {
+    // 整理現有檔案中的所有年份與學期組合
+    const yearMap = {};
+    filesData.forEach(file => {
+      if (!yearMap[file.year]) {
+        yearMap[file.year] = new Set();
+      }
+      yearMap[file.year].add(file.semester);
+    });
+
+    // 年份由新到舊排序
+    const sortedYears = Object.keys(yearMap).sort((a, b) => b - a);
+
+    let html = `
+      <button class="timeline-item ${currentFilter === 'ALL' ? 'active' : ''}" onclick="setFilter('ALL')">
+        顯示全部檔案 (${filesData.length})
+      </button>
+    `;
+
+    sortedYears.forEach(year => {
+      html += `<div class="timeline-year">${year} 年</div>`;
+      // 學期排序：上學期 -> 下學期 -> 暑期
+      const semesterOrder = { '上學期': 1, '下學期': 2, '暑期': 3 };
+      const semesters = Array.from(yearMap[year]).sort((a, b) => (semesterOrder[a] || 9) - (semesterOrder[b] || 9));
+
+      semesters.forEach(sem => {
+        const filterKey = `${year}-${sem}`;
+        const count = filesData.filter(f => f.year === year && f.semester === sem).length;
+        const isActive = currentFilter === filterKey ? 'active' : '';
+        html += `
+          <button class="timeline-item ${isActive}" onclick="setFilter('${filterKey}')">
+            ${sem} (${count})
+          </button>
+        `;
+      });
+    });
+
+    timelineContainer.innerHTML = html;
+  }
+
+  // 設定時間軸篩選條件
+  function setFilter(filterKey) {
+    currentFilter = filterKey;
+    renderTimeline();
+    renderFiles();
+  }
+
+  // 渲染檔案卡片與留言區
+  function renderFiles() {
+    const filteredFiles = currentFilter === 'ALL'
+      ? filesData
+      : filesData.filter(f => `${f.year}-${f.semester}` === currentFilter);
+
+    if (filteredFiles.length === 0) {
+      fileListContainer.innerHTML = `<div class="empty-state">目前此時間區段沒有任何檔案。</div>`;
+      return;
+    }
+
+    fileListContainer.innerHTML = filteredFiles.map(file => `
+      <article class="file-card">
+        <div class="file-header">
+          <div>
+            <div class="badges">
+              <span class="badge badge-subject">${file.subject}</span>
+              <span class="badge badge-term">${file.year} 年 ${file.semester}</span>
+            </div>
+            <h3 class="file-title">${file.fileName}</h3>
+          </div>
+          <a href="${file.fileUrl}" download="${file.fileName}" class="download-btn">下載檔案</a>
+        </div>
+        <p class="file-desc">${file.desc}</p>
+
+        <!-- 留言區 -->
+        <div class="comments-section">
+          <h4>讀者評論 (${file.comments.length})</h4>
+          <div class="comment-list">
+            ${file.comments.length === 0 
+              ? '<div style="font-size:0.85rem; color:#94a3b8;">尚無評論，成為第一個留言的人吧！</div>'
+              : file.comments.map(c => `
+                  <div class="comment-item">
+                    <div class="comment-meta"><strong>${escapeHTML(c.author)}</strong> ·${c.time}</div>
+                    <div>${escapeHTML(c.text)}</div>
+                  </div>
+                `).join('')
+            }
+          </div>
+          <form class="comment-form" onsubmit="addComment(event, ${file.id})">
+            <input type="text" name="author" placeholder="你的暱稱" required>
+            <input type="text" name="commentText" placeholder="寫下對這份檔案的問題或評論..." required>
+            <button type="submit">送出</button>
+          </form>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  // 新增學科事件
+  subjectForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = newSubjectInput.value.trim();
+    if (val && !subjects.includes(val)) {
+      subjects.push(val);
+      renderSubjectOptions();
+      fileSubjectSelect.value = val;
+      newSubjectInput.value = '';
+    } else if (subjects.includes(val)) {
+      alert('此學科已經存在！');
+    }
+  });
+
+  // 上傳檔案事件
+  uploadForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const year = document.getElementById('fileYear').value;
+    const semester = document.getElementById('fileSemester').value;
+    const subject = fileSubjectSelect.value;
+    const desc = document.getElementById('fileDesc').value.trim();
+    const fileInput = document.getElementById('fileInput');
+
+    if (fileInput.files.length === 0) return;
+
+    const uploadedFile = fileInput.files[0];
+    // 產生瀏覽器本地暫存下載連結
+    const objectUrl = URL.createObjectURL(uploadedFile);
+
+    const newRecord = {
+      id: Date.now(),
+      year,
+      semester,
+      subject,
+      fileName: uploadedFile.name,
+      desc,
+      fileUrl: objectUrl,
+      comments: []
+    };
+
+    filesData.unshift(newRecord);
+    uploadForm.reset();
+    renderSubjectOptions();
+    renderTimeline();
+    renderFiles();
+  });
+
+  // 新增留言
