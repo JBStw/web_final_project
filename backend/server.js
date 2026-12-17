@@ -176,8 +176,21 @@ app.delete("/api/lessons/:id", auth, async (req, res) => {
             return res.status(403).json({ error: "只有發文者可以刪除" });
         }
 
+        // 先找出這門課底下所有考古題的 id
+        const exams = await Exams.find({ lesson: item.lesson, teacher: item.teacher }).select("_id");
+        const examIds = exams.map((e) => e._id);
+
+        // 由低到高刪：留言 → 考古題 → 課程
+        const c = await Comments.deleteMany({ exam: { $in: examIds } });
+        const e = await Exams.deleteMany({ _id: { $in: examIds } });
         await item.deleteOne();
-        res.json({ message: "已刪除", id: item._id });
+
+        res.json({
+            message: "已刪除",
+            id: item._id,
+            deletedExams: e.deletedCount,
+            deletedComments: c.deletedCount,
+        });
     } catch (err) {
         res.status(400).json({ error: "id 格式錯誤" });
     }
@@ -311,14 +324,124 @@ app.delete("/api/exams/:id", auth, async (req, res) => {
         if (item.post_user !== req.user.username) {
             return res.status(403).json({ error: "只有發文者可以刪除" });
         }
+
+        // 由低到高：先刪留言，再刪考古題
+        const c = await Comments.deleteMany({ exam: item._id });
+        await item.deleteOne();
+
+        res.json({ message: "已刪除", id: item._id, deletedComments: c.deletedCount });
+    } catch (err) {
+        res.status(400).json({ error: "id 格式錯誤" });
+    }
+});
+
+//---------------使用者評論------------------------
+const commentSchema = new mongoose.Schema({
+    text: { type: String, required: true, trim: true, maxlength: 1000 },
+    exam: { type: mongoose.Schema.Types.ObjectId, ref: "Exams", required: true },
+    post_user: { type: String, required: true, trim: true },
+    createdAt: { type: Date, default: Date.now },
+});
+commentSchema.index({ exam: 1, createdAt: -1 });
+const Comments = mongoose.model("Comments", commentSchema);
+
+// C：新增留言（需登入）
+app.post("/api/comments", auth, async (req, res) => {
+    try {
+        const { exam, text } = req.body;
+
+        if (!isStr(exam) || !mongoose.isValidObjectId(exam)) {
+            return res.status(400).json({ error: "exam id 格式錯誤" });
+        }
+        if (!isStr(text) || !text.trim()) {
+            return res.status(400).json({ error: "留言內容不能空白" });
+        }
+        if (!(await Exams.exists({ _id: exam }))) {
+            return res.status(404).json({ error: "找不到這份考古題" });
+        }
+
+        const created = await Comments.create({
+            exam,
+            text,
+            post_user: req.user.username, // 從 token 取得
+        });
+        res.status(201).json(created);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// R：讀取某份考古題的留言（可分頁
+// 例：/api/comments?exam=考古題id&page=1&limit=20
+app.get("/api/comments", async (req, res) => {
+    try {
+        const { exam } = req.query;
+        if (!isStr(exam) || !mongoose.isValidObjectId(exam)) {
+            return res.status(400).json({ error: "請提供正確的 exam id" });
+        }
+
+        const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+
+        const [items, total] = await Promise.all([
+            Comments.find({ exam })
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit),
+            Comments.countDocuments({ exam }),
+        ]);
+        res.json({ total, page, limit, items });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// R：讀取單筆留言
+app.get("/api/comments/:id", async (req, res) => {
+    try {
+        const item = await Comments.findById(req.params.id);
+        if (!item) return res.status(404).json({ error: "找不到這則留言" });
+        res.json(item);
+    } catch (err) {
+        res.status(400).json({ error: "id 格式錯誤" });
+    }
+});
+
+// U：修改留言（需登入，只有留言者能改，只能改 text)
+app.put("/api/comments/:id", auth, async (req, res) => {
+    try {
+        const item = await Comments.findById(req.params.id);
+        if (!item) return res.status(404).json({ error: "找不到這則留言" });
+        if (item.post_user !== req.user.username) {
+            return res.status(403).json({ error: "只有留言者可以修改" });
+        }
+
+        if (!isStr(req.body.text) || !req.body.text.trim()) {
+            return res.status(400).json({ error: "留言內容不能空白" });
+        }
+        item.text = req.body.text;
+
+        await item.save();
+        res.json(item);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+// D：刪除留言（需登入，只有留言者能刪）
+app.delete("/api/comments/:id", auth, async (req, res) => {
+    try {
+        const item = await Comments.findById(req.params.id);
+        if (!item) return res.status(404).json({ error: "找不到這則留言" });
+        if (item.post_user !== req.user.username) {
+            return res.status(403).json({ error: "只有留言者可以刪除" });
+        }
         await item.deleteOne();
         res.json({ message: "已刪除", id: item._id });
     } catch (err) {
         res.status(400).json({ error: "id 格式錯誤" });
     }
 });
-
-
 
 // CRUD 範例寫法
 const Note = mongoose.model("Note", new mongoose.Schema(
