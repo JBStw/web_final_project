@@ -177,6 +177,27 @@
             margin-top: 16px;
         }
 
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0 12px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
         .btn-stack {
             display: flex;
             flex-direction: column;
@@ -240,6 +261,18 @@
         .btn-warn:hover {
             background: #fef3c7;
             border-color: #fcd34d;
+        }
+
+        .btn-guest {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #334155;
+        }
+
+        .btn-guest:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            color: #0f172a;
         }
 
         .output-section {
@@ -355,6 +388,14 @@
                     <span>登出</span>
                 </button>
             </div>
+            <div class="divider">或</div>
+            <button id="guestLogin" type="button" class="btn-full btn-guest">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>匿名登入（直接進入主畫面）</span>
+            </button>
         </section>
 
         <section id="notesSection" class="section is-hidden">
@@ -430,7 +471,14 @@
         function updateStatus() {
             const token = localStorage.getItem("token");
             const name = localStorage.getItem("username");
-            statusEl.textContent = token ? `已登入（${name}）` : "未登入";
+            const isGuest = localStorage.getItem("isGuest") === "true";
+            if (token) {
+                statusEl.textContent = `已登入（${name}）`;
+            } else if (isGuest) {
+                statusEl.textContent = "匿名瀏覽";
+            } else {
+                statusEl.textContent = "未登入";
+            }
             statusBadge.classList.toggle("is-logged-in", Boolean(token));
         }
 
@@ -474,6 +522,10 @@
             if (res && res.ok && data.token) {
                 localStorage.setItem("token", data.token);
                 localStorage.setItem("username", data.username);
+                localStorage.removeItem("isGuest");
+                updateStatus();
+                window.location.href = "index.html";
+                return;
             }
             updateStatus();
         };
@@ -481,9 +533,17 @@
         document.querySelector("#logout").onclick = () => {
             localStorage.removeItem("token");
             localStorage.removeItem("username");
+            localStorage.removeItem("isGuest");
             out.dataset.state = "idle";
             out.textContent = "已登出（token 已清除）";
             updateStatus();
+        };
+
+        document.querySelector("#guestLogin").onclick = () => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("username");
+            localStorage.setItem("isGuest", "true");
+            window.location.href = "index.html";
         };
 
         document.querySelector("#readAll").onclick = () => request("/api/notes");
