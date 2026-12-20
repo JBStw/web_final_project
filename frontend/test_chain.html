@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>API 測試（使用 router.js）</title>
+<style>
+    body { font-family: sans-serif; max-width: 900px; margin: 20px auto; padding: 0 12px; }
+    fieldset { margin-bottom: 14px; }
+    input { margin: 2px; padding: 4px; }
+    button { margin: 2px; padding: 4px 8px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+    #log { background: #111; color: #eee; min-height: 80px; }
+    .state { font-family: monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<h2>Lessons / Exams / Comments 測試</h2>
+
+<fieldset>
+    <legend>登入</legend>
+    <input id="username" placeholder="帳號" />
+    <input id="password" type="password" placeholder="密碼（至少 6 碼）" />
+    <button id="btnRegister">註冊</button>
+    <button id="btnLogin">登入</button>
+    <button id="btnLogout">登出</button>
+    <button id="btnHealth">檢查資料庫連線</button>
+    <div>登入狀態：<b id="status">未登入</b></div>
+</fieldset>
+
+<fieldset>
+    <legend>一鍵測試（1 課程 → 1 考古題 → 2 留言 → 刪課程確認級聯刪除）</legend>
+    <button id="btnAuto">▶ 執行完整測試（需先登入）</button>
+    <button id="btnClearLog">清除紀錄</button>
+    <pre id="log">尚未執行</pre>
+</fieldset>
+
+<fieldset>
+    <legend>手動逐步測試</legend>
+    <div class="state">
+        目前課程 id：<span id="stLesson">-</span><br />
+        目前考古題 id：<span id="stExam">-</span><br />
+        目前留言 id：<span id="stComment">-</span>
+    </div>
+    <p>
+        課名：<input id="lessonName" value="手動測試課" />
+        老師：<input id="teacherName" value="手動測試老師" />
+    </p>
+
+    <b>Lessons</b><br />
+    <button id="mCreateLesson">新增</button>
+    <button id="mReadLessons">讀取全部（依課名搜尋）</button>
+    <button id="mReadLesson">讀取目前這筆</button>
+    <button id="mUpdateLesson">更新（老師加 B）</button>
+    <button id="mDeleteLesson">刪除（連同考古題與留言）</button>
+    <br /><br />
+
+    <b>Exams</b><br />
+    <button id="mCreateExam">新增（掛在目前課程）</button>
+    <button id="mReadExams">讀取全部（依課名搜尋）</button>
+    <button id="mReadExam">讀取目前這筆</button>
+    <button id="mUpdateExam">更新（學期改 113-2）</button>
+    <button id="mDeleteExam">刪除（連同留言）</button>
+    <br /><br />
+
+    <b>Comments</b><br />
+    <input id="commentText" value="這是一則測試留言" size="30" />
+    <button id="mCreateComment">新增（掛在目前考古題）</button>
+    <button id="mReadComments">讀取目前考古題的留言</button>
+    <button id="mReadComment">讀取目前這筆</button>
+    <button id="mUpdateComment">更新</button>
+    <button id="mDeleteComment">刪除</button>
+
+    <h4>最近一次回應</h4>
+    <pre id="output">-</pre>
+</fieldset>
+
+<!-- router.js 要和這個 html 放在同一個資料夾（它需要下面定義的 API_URL、out、request） -->
+<script src="router.js"></script>
+<script>
+    // ===== router.js 依賴的三樣東西 =====
+    const API_URL = "https://web-final-project-testing-login.onrender.com"; // 本機測試改成 http://localhost:3000
+    const out = document.querySelector("#output");
+
+    // 回傳 { res, data }；連線失敗時 res 為 undefined
+    async function request(path, { method = "GET", body, token } = {}) {
+        const headers = {};
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        if (token) headers["Authorization"] = "Bearer " + token;
+        try {
+            const res = await fetch(API_URL + path, {
+                method,
+                headers,
+                body: body !== undefined ? JSON.stringify(body) : undefined,
+            });
+            let data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            out.textContent = "狀態碼：" + res.status + "\n" + JSON.stringify(data, null, 2);
+            return { res, data };
+        } catch (err) {
+            out.textContent = "連線失敗：" + err.message;
+            return {};
+        }
+    }
+
+    // ===== 工具 =====
+    const $ = (sel) => document.querySelector(sel);
+    const chain = { lesson: null, exam: null, comment: null };
+
+    function renderChain() {
+        $("#stLesson").textContent = chain.lesson || "-";
+        $("#stExam").textContent = chain.exam || "-";
+        $("#stComment").textContent = chain.comment || "-";
+    }
+    function updateStatus() {
+        const name = localStorage.getItem("username");
+        $("#status").textContent = getToken() ? "已登入（" + name + "）" : "未登入";
+    }
+    function need(key, label) {
+        if (chain[key]) return true;
+        out.textContent = "請先新增" + label;
+        return false;
+    }
+    const sampleContent = {
+        questions: [{ no: 1, question: "Stack 的特性是？", options: ["FIFO", "LIFO"], answer: 1 }],
+    };
+
+    // ===== 登入區（router.js 沒有這部分，所以在這裡補）=====
+    const account = () => ({ username: $("#username").value, password: $("#password").value });
+
+    $("#btnHealth").onclick = () => request("/api/health");
+    $("#btnRegister").onclick = () => request("/api/register", { method: "POST", body: account() });
+    $("#btnLogin").onclick = async () => {
+        const { res, data } = await request("/api/login", { method: "POST", body: account() });
+        if (res && res.ok && data.token) {
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("username", data.username);
+        }
+        updateStatus();
+    };
+    $("#btnLogout").onclick = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        updateStatus();
+    };
+
+    // ===== 手動：Lessons =====
+    $("#mCreateLesson").onclick = async () => {
+        const r = await createLesson($("#lessonName").value, $("#teacherName").value);
+        if (r.res && r.res.status === 201) { chain.lesson = r.data._id; chain.exam = null; chain.comment = null; }
+        renderChain();
+    };
+    $("#mReadLessons").onclick = () => readLessons({ lesson: $("#lessonName").value });
+    $("#mReadLesson").onclick = () => { if (need("lesson", "課程")) readLessonById(chain.lesson); };
+    $("#mUpdateLesson").onclick = () => {
+        if (need("lesson", "課程")) updateLesson(chain.lesson, { teacher: $("#teacherName").value + "B" });
+    };
+    $("#mDeleteLesson").onclick = async () => {
+        if (!need("lesson", "課程")) return;
+        const r = await deleteLesson(chain.lesson);
+        if (r.res && r.res.ok) { chain.lesson = null; chain.exam = null; chain.comment = null; }
+        renderChain();
+    };
+
+    // ===== 手動：Exams（課名、老師從後端讀回來，確保和課程完全一致）=====
+    $("#mCreateExam").onclick = async () => {
+        if (!need("lesson", "課程")) return;
+        const l = (await readLessonById(chain.lesson)).data;
+        const r = await createExam({
+            year: "113-1", type: "期中考",
+            lesson: l.lesson, teacher: l.teacher,
+            content: sampleContent,
+        });
+        if (r.res && r.res.status === 201) { chain.exam = r.data._id; chain.comment = null; }
+        renderChain();
+    };
+    $("#mReadExams").onclick = () => readExams({ lesson: $("#lessonName").value });
+    $("#mReadExam").onclick = () => { if (need("exam", "考古題")) readExamById(chain.exam); };
+    $("#mUpdateExam").onclick = () => { if (need("exam", "考古題")) updateExam(chain.exam, { year: "113-2" }); };
+    $("#mDeleteExam").onclick = async () => {
+        if (!need("exam", "考古題")) return;
+        const r = await deleteExam(chain.exam);
+        if (r.res && r.res.ok) { chain.exam = null; chain.comment = null; }
+        renderChain();
+    };
+
+    // ===== 手動：Comments =====
+    $("#mCreateComment").onclick = async () => {
+        if (!need("exam", "考古題")) return;
+        const r = await createComment(chain.exam, $("#commentText").value);
+        if (r.res && r.res.status === 201) chain.comment = r.data._id;
+        renderChain();
+    };
+    $("#mReadComments").onclick = () => { if (need("exam", "考古題")) readComments(chain.exam); };
+    $("#mReadComment").onclick = () => { if (need("comment", "留言")) readCommentById(chain.comment); };
+    $("#mUpdateComment").onclick = () => {
+        if (need("comment", "留言")) updateComment(chain.comment, $("#commentText").value + "（已修改）");
+    };
+    $("#mDeleteComment").onclick = async () => {
+        if (!need("comment", "留言")) return;
+        const r = await deleteComment(chain.comment);
+        if (r.res && r.res.ok) chain.comment = null;
+        renderChain();
+    };
+
+    // ===== 一鍵完整測試 =====
+    async function runAutoTests() {
+        const logEl = $("#log");
+        logEl.textContent = "";
+        let pass = 0, fail = 0;
+        const line = (t) => { logEl.textContent += t + "\n"; };
+        const check = (name, got, expected) => {
+            const ok = got === expected;
+            ok ? pass++ : fail++;
+            line((ok ? "✅ " : "❌ ") + name + "（得到 " + got + "，預期 " + expected + "）");
+        };
+
+        line("（Render 剛休眠的話，第一個請求會等 30~60 秒）");
+        let r = await request("/api/health");
+        check("資料庫連線 /api/health", r.res?.status, 200);
+        if (r.res?.status !== 200) { line("資料庫沒連上，停止測試。"); return; }
+        if (!getToken()) { line("請先登入再執行測試"); return; }
+
+        const lessonName = "自動測試課" + Date.now();
+        const teacher = "測試老師";
+        const teacher2 = "測試老師B";
+        let lessonId = null;
+
+        try {
+            // ----- Lessons -----
+            line("\n--- Lessons ---");
+            r = await createLesson(lessonName, teacher);
+            check("新增課程", r.res?.status, 201);
+            lessonId = r.data?._id;
+            if (!lessonId) { line("課程建立失敗，停止"); return; }
+
+            r = await createLesson(lessonName, teacher);
+            check("重複新增課程", r.res?.status, 409);
+            r = await createLesson(lessonName, "");
+            check("缺少老師", r.res?.status, 400);
+
+            r = await readLessons({ lesson: lessonName });
+            check("搜尋課程", r.res?.status, 200);
+            check("搜尋結果筆數", Array.isArray(r.data) ? r.data.length : -1, 1);
+            r = await readLessonById(lessonId);
+            check("讀取單筆課程", r.res?.status, 200);
+
+            // 考古題用「課名+老師」文字對應課程，所以要在建立考古題之前先改老師
+            r = await updateLesson(lessonId, { teacher: teacher2 });
+            check("更新課程", r.res?.status, 200);
+            check("老師已更新", r.data?.teacher, teacher2);
+
+            // ----- Exams -----
+            line("\n--- Exams ---");
+            const base = { year: "113-1", type: "期中考", lesson: lessonName, teacher: teacher2, content: sampleContent };
+
+            r = await createExam({ ...base, lesson: "不存在的課" + Date.now() });
+            check("課程不存在", r.res?.status, 400);
+            r = await createExam({ ...base, content: "字串" });
+            check("content 為字串", r.res?.status, 400);
+
+            r = await createExam(base);
+            check("新增考古題", r.res?.status, 201);
+            const examId = r.data?._id;
+            if (!examId) { line("考古題建立失敗，停止"); return; }
+
+            r = await createExam(base);
+            check("重複新增考古題", r.res?.status, 409);
+
+            r = await readExams({ lesson: lessonName });
+            check("讀取考古題列表", r.res?.status, 200);
+            check("列表筆數", r.data?.items?.length, 1);
+            check("列表不含 content", r.data?.items?.[0]?.content === undefined, true);
+            r = await readExamById(examId);
+            check("讀取單筆考古題", r.res?.status, 200);
+            check("單筆含 content", r.data?.content !== undefined, true);
+
+            r = await updateExam(examId, { year: "113-2" });
+            check("更新考古題", r.res?.status, 200);
+
+            // ----- Comments -----
+            line("\n--- Comments ---");
+            r = await createComment("abc", "x");
+            check("exam id 格式錯誤", r.res?.status, 400);
+            r = await createComment("000000000000000000000000", "x");
+            check("考古題不存在", r.res?.status, 404);
+            r = await createComment(examId, "   ");
+            check("空白留言", r.res?.status, 400);
+
+            r = await createComment(examId, "第一則留言");
+            check("新增留言 1", r.res?.status, 201);
+            const c1 = r.data?._id;
+            r = await createComment(examId, "第二則留言");
+            check("新增留言 2", r.res?.status, 201);
+
+            r = await readComments(examId);
+            check("讀取留言列表", r.res?.status, 200);
+            check("留言總數", r.data?.total, 2);
+            r = await readComments(examId, { page: 1, limit: 1 });
+            check("分頁 limit=1 筆數", r.data?.items?.length, 1);
+            r = await readCommentById(c1);
+            check("讀取單筆留言", r.res?.status, 200);
+            r = await updateComment(c1, "改過的留言");
+            check("更新留言", r.res?.status, 200);
+            check("留言內容已更新", r.data?.text, "改過的留言");
+
+            r = await deleteComment(c1);
+            check("刪除留言", r.res?.status, 200);
+            r = await readComments(examId);
+            check("刪除後留言總數", r.data?.total, 1);
+
+            // ----- 級聯刪除 -----
+            line("\n--- 級聯刪除（刪課程）---");
+            r = await deleteLesson(lessonId);
+            check("刪除課程", r.res?.status, 200);
+            check("連帶刪除考古題數", r.data?.deletedExams, 1);
+            check("連帶刪除留言數", r.data?.deletedComments, 1);
+            lessonId = null;
+
+            r = await readExamById(examId);
+            check("考古題已消失", r.res?.status, 404);
+            r = await readComments(examId);
+            check("留言已清空", r.data?.total, 0);
+        } catch (err) {
+            line("測試過程發生錯誤：" + err.message);
+        } finally {
+            if (lessonId) {
+                await deleteLesson(lessonId); // 中途失敗時清掉殘留的測試課程
+                line("\n（已清理殘留的測試課程）");
+            }
+            line("\n結果：通過 " + pass + " 項，失敗 " + fail + " 項");
+        }
+    }
+
+    $("#btnAuto").onclick = runAutoTests;
+    $("#btnClearLog").onclick = () => { $("#log").textContent = "尚未執行"; };
+
+    updateStatus();
+    renderChain();
+</script>
+</body>
+</html>
