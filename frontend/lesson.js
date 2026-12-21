@@ -1,17 +1,6 @@
-const API_URL = "https://web-final-project-testing-login.onrender.com";
-const REQUEST_TIMEOUT_MS = 20000;
+const { token, username } = getStoredUser();
 
-const token = localStorage.getItem("token");
-const username = localStorage.getItem("username");
-const isGuest = localStorage.getItem("isGuest") === "true";
-
-const userBadge = document.querySelector("#userBadge");
-const userStatus = document.querySelector("#userStatus");
-const logoutBtn = document.querySelector("#logoutBtn");
-const logoutText = document.querySelector("#logoutText");
-const guestBanner = document.querySelector("#guestBanner");
 const openAddLessonBtn = document.querySelector("#openAddLessonBtn");
-
 const searchForm = document.querySelector("#searchForm");
 const searchLessonInput = document.querySelector("#searchLesson");
 const searchTeacherInput = document.querySelector("#searchTeacher");
@@ -43,96 +32,8 @@ const deleteModalError = document.querySelector("#deleteModalError");
 const deleteCancelBtn = document.querySelector("#deleteCancelBtn");
 const deleteConfirmBtn = document.querySelector("#deleteConfirmBtn");
 
-let editingLessonId = null;
 let deletingLessonId = null;
 let lastFilters = { lesson: "", teacher: "" };
-
-function initAuthBar() {
-    if (token) {
-        userStatus.textContent = `已登入（${username || "使用者"}）`;
-        userBadge.classList.add("is-logged-in");
-        logoutText.textContent = "登出";
-    } else if (isGuest) {
-        userStatus.textContent = "匿名瀏覽";
-        logoutText.textContent = "返回登入頁";
-        guestBanner.classList.remove("is-hidden");
-        openAddLessonBtn.classList.add("is-hidden");
-    }
-
-    logoutBtn.onclick = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("username");
-        localStorage.removeItem("isGuest");
-        window.location.replace("test_2.0.html");
-    };
-}
-
-function createSvgIcon(paths, className = "icon") {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", className);
-    svg.setAttribute("width", "16");
-    svg.setAttribute("height", "16");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    paths.forEach(({ tag, attrs }) => {
-        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-        Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
-        svg.appendChild(el);
-    });
-    return svg;
-}
-
-function formatDate(dateString) {
-    if (!dateString) return "";
-    const d = new Date(dateString);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" });
-}
-
-async function fetchJson(path, { method = "GET", body, auth = false, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
-    const headers = {};
-    if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (auth && token) headers["Authorization"] = `Bearer ${token}`;
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-        const res = await fetch(`${API_URL}${path}`, {
-            method,
-            headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined,
-            signal: controller.signal,
-        });
-        const text = await res.text();
-        let data = null;
-        if (text) {
-            try {
-                data = JSON.parse(text);
-            } catch {
-                data = null;
-            }
-        }
-        return { res, data, timedOut: false, networkError: false };
-    } catch (err) {
-        return {
-            res: null,
-            data: null,
-            timedOut: err.name === "AbortError",
-            networkError: err.name !== "AbortError",
-            errorMessage: err.message,
-        };
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-function getRequestErrorMessage(result, fallback) {
-    if (result.timedOut) return "等待伺服器回應逾時，請稍後再試。";
-    if (result.networkError) return "無法連線至後端伺服器，請確認網路或伺服器狀態。";
-    if (result.data && result.data.error) return result.data.error;
-    return fallback;
-}
 
 function setListViewState(state, message = "") {
     loadingState.classList.toggle("is-hidden", state !== "loading");
@@ -161,35 +62,10 @@ function buildLessonCard(item) {
     top.appendChild(badge);
 
     if (token && username && item.post_user === username) {
-        const ownerActions = document.createElement("div");
-        ownerActions.className = "lesson-owner-actions";
-
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.className = "icon-btn btn-edit-lesson";
-        editBtn.setAttribute("aria-label", "編輯課程");
-        editBtn.appendChild(createSvgIcon([
-            { tag: "path", attrs: { d: "M12 20h9" } },
-            { tag: "path", attrs: { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" } },
-        ]));
-        editBtn.onclick = () => openLessonModal("edit", item);
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.type = "button";
-        deleteBtn.className = "icon-btn icon-btn-danger btn-delete-lesson";
-        deleteBtn.setAttribute("aria-label", "刪除課程");
-        deleteBtn.appendChild(createSvgIcon([
-            { tag: "polyline", attrs: { points: "3 6 5 6 21 6" } },
-            { tag: "path", attrs: { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" } },
-            { tag: "path", attrs: { d: "M10 11v6" } },
-            { tag: "path", attrs: { d: "M14 11v6" } },
-            { tag: "path", attrs: { d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" } },
-        ]));
-        deleteBtn.onclick = () => openDeleteModal(item);
-
-        ownerActions.appendChild(editBtn);
-        ownerActions.appendChild(deleteBtn);
-        top.appendChild(ownerActions);
+        top.appendChild(buildOwnerActions({
+            onDelete: () => openDeleteModal(item),
+            deleteLabel: "刪除課程",
+        }));
     }
 
     const info = document.createElement("div");
@@ -254,17 +130,14 @@ async function loadLessons(filters = lastFilters) {
 
     setListViewState("loading");
 
-    const params = new URLSearchParams();
-    if (lastFilters.lesson) params.set("lesson", lastFilters.lesson);
-    if (lastFilters.teacher) params.set("teacher", lastFilters.teacher);
-    const query = params.toString();
-    const path = query ? `/api/lessons?${query}` : "/api/lessons";
+    const result = await readLessons({
+        lesson: lastFilters.lesson,
+        teacher: lastFilters.teacher,
+    });
 
-    const result = await fetchJson(path);
-
-    if (!result.res || !result.res.ok || !Array.isArray(result.data)) {
+    if (!result || !result.res || !result.res.ok || !Array.isArray(result.data)) {
         resultCount.textContent = "0 門課程";
-        setListViewState("error", getRequestErrorMessage(result, "無法載入課程資料，請稍後再試。"));
+        setListViewState("error", getApiErrorMessage(result, "無法載入課程資料，請稍後再試。"));
         return;
     }
 
@@ -280,12 +153,11 @@ async function loadLessons(filters = lastFilters) {
     setListViewState("list");
 }
 
-function openLessonModal(mode, item = null) {
-    editingLessonId = mode === "edit" && item ? item._id : null;
-    lessonModalTitle.textContent = mode === "edit" ? "編輯課程" : "新增課程";
-    lessonSaveBtn.textContent = mode === "edit" ? "儲存變更" : "儲存課程";
-    lessonNameInput.value = item ? item.lesson || "" : "";
-    teacherNameInput.value = item ? item.teacher || "" : "";
+function openAddLessonModal() {
+    lessonModalTitle.textContent = "新增課程";
+    lessonSaveBtn.textContent = "新增課程";
+    lessonNameInput.value = "";
+    teacherNameInput.value = "";
     lessonFormError.textContent = "";
     lessonFormError.classList.add("is-hidden");
     lessonModal.classList.remove("is-hidden");
@@ -294,12 +166,11 @@ function openLessonModal(mode, item = null) {
 
 function closeLessonModal() {
     lessonModal.classList.add("is-hidden");
-    editingLessonId = null;
 }
 
 function openDeleteModal(item) {
     deletingLessonId = item._id;
-    deleteModalMessage.textContent = `確定要刪除「${item.lesson}（${item.teacher}）」嗎？此動作無法復原。`;
+    deleteModalMessage.textContent = `確定要刪除「${item.lesson}（${item.teacher}）」嗎？這會連同底下所有考古題與留言（包含其他人發布的內容）一併刪除，無法復原。`;
     deleteModalError.textContent = "";
     deleteModalError.classList.add("is-hidden");
     deleteModal.classList.remove("is-hidden");
@@ -325,19 +196,17 @@ async function handleLessonSubmit(event) {
     lessonSaveBtn.disabled = true;
     lessonFormError.classList.add("is-hidden");
 
-    const path = editingLessonId ? `/api/lessons/${editingLessonId}` : "/api/lessons";
-    const method = editingLessonId ? "PUT" : "POST";
-
-    const result = await fetchJson(path, {
-        method,
-        body: { lesson, teacher },
-        auth: true,
-    });
+    const result = await createLesson(lesson, teacher);
 
     lessonSaveBtn.disabled = false;
 
-    if (!result.res || !result.res.ok) {
-        lessonFormError.textContent = getRequestErrorMessage(result, "儲存失敗，請稍後再試。");
+    if (result && result.res && result.res.status === 401) {
+        handleUnauthorized();
+        return;
+    }
+
+    if (!result || !result.res || !result.res.ok) {
+        lessonFormError.textContent = getApiErrorMessage(result, "新增失敗，請稍後再試。");
         lessonFormError.classList.remove("is-hidden");
         return;
     }
@@ -352,15 +221,17 @@ async function handleDeleteConfirm() {
     deleteConfirmBtn.disabled = true;
     deleteModalError.classList.add("is-hidden");
 
-    const result = await fetchJson(`/api/lessons/${deletingLessonId}`, {
-        method: "DELETE",
-        auth: true,
-    });
+    const result = await deleteLesson(deletingLessonId);
 
     deleteConfirmBtn.disabled = false;
 
-    if (!result.res || !result.res.ok) {
-        deleteModalError.textContent = getRequestErrorMessage(result, "刪除失敗，請稍後再試。");
+    if (result && result.res && result.res.status === 401) {
+        handleUnauthorized();
+        return;
+    }
+
+    if (!result || !result.res || !result.res.ok) {
+        deleteModalError.textContent = getApiErrorMessage(result, "刪除失敗，請稍後再試。");
         deleteModalError.classList.remove("is-hidden");
         return;
     }
@@ -370,13 +241,17 @@ async function handleDeleteConfirm() {
 }
 
 async function checkBackendHealth() {
-    const result = await fetchJson("/api/health");
-    if (result.res && result.res.ok && result.data && result.data.ok === true) {
+    const result = await request("/api/health");
+    if (result && result.res && result.res.ok && result.data && result.data.ok === true) {
         backendStatus.textContent = "後端連線正常";
         healthDot.classList.add("is-online");
         healthDot.classList.remove("is-offline");
+    } else if (result && result.res && result.res.status === 503) {
+        backendStatus.textContent = (result.data && result.data.error) || "資料庫未連線";
+        healthDot.classList.add("is-offline");
+        healthDot.classList.remove("is-online");
     } else {
-        backendStatus.textContent = "後端連線異常";
+        backendStatus.textContent = result && result.timedOut ? "伺服器回應逾時" : "後端連線異常";
         healthDot.classList.add("is-offline");
         healthDot.classList.remove("is-online");
     }
@@ -397,7 +272,7 @@ resetSearchBtn.onclick = () => {
 };
 
 retryLoadBtn.onclick = () => loadLessons(lastFilters);
-openAddLessonBtn.onclick = () => openLessonModal("add");
+openAddLessonBtn.onclick = openAddLessonModal;
 lessonCancelBtn.onclick = closeLessonModal;
 lessonForm.addEventListener("submit", handleLessonSubmit);
 deleteCancelBtn.onclick = closeDeleteModal;
@@ -418,6 +293,6 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-initAuthBar();
+initAuthBar({ showGuestBanner: true, hideOnGuest: [openAddLessonBtn] });
 checkBackendHealth();
 loadLessons();

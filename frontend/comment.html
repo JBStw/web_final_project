@@ -62,7 +62,7 @@
                 </svg>
             </div>
             <h3>正在載入考古題與留言...</h3>
-            <p>請稍候片刻</p>
+            <p>若伺服器剛喚醒，首次載入可能需 30～60 秒</p>
         </section>
 
         <section id="errorState" class="state-box state-error is-hidden">
@@ -74,7 +74,7 @@
                 </svg>
             </div>
             <h3>無法取得內容</h3>
-            <p id="errorStateMessage">請確認 API 函式已正確載入或稍後再試。</p>
+            <p id="errorStateMessage">後端伺服器目前無回應或發生異常，請稍後再試。</p>
             <button id="retryLoadBtn" type="button" class="btn btn-primary">重新載入</button>
         </section>
 
@@ -96,16 +96,97 @@
                     </div>
                 </div>
 
+                <section id="guestBanner" class="guest-banner is-hidden">
+                    <div class="guest-banner-copy">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" x2="12" y1="16" y2="12"></line>
+                            <line x1="12" x2="12.01" y1="8" y2="8"></line>
+                        </svg>
+                        <span>目前為匿名瀏覽模式，登入後即可發表、編輯或刪除留言。</span>
+                    </div>
+                    <a href="test_2.0.html" class="btn btn-sm btn-outline-primary">前往登入</a>
+                </section>
+
+                <form id="commentForm" class="comment-form-card">
+                    <div class="field">
+                        <label for="commentTextInput">新增留言</label>
+                        <textarea id="commentTextInput" rows="3" maxlength="1000" placeholder="分享解法、勘誤或討論這份考古題..."></textarea>
+                    </div>
+                    <p id="commentFormError" class="form-error is-hidden"></p>
+                    <div class="comment-form-footer">
+                        <span id="commentCharCount" class="char-counter">0 / 1000</span>
+                        <button id="commentSubmitBtn" type="submit" class="btn btn-primary btn-sm">送出留言</button>
+                    </div>
+                </form>
+
+                <p id="commentListError" class="form-error is-hidden"></p>
+
                 <div id="commentEmptyState" class="state-box is-hidden">
                     <h3>目前還沒有留言</h3>
-                    <p>歡迎之後串接留言表單參與討論。</p>
+                    <p>歡迎留下第一則討論或解題想法。</p>
                 </div>
 
                 <div id="commentList" class="comment-list"></div>
+
+                <nav id="commentPagination" class="pagination is-hidden" aria-label="留言分頁">
+                    <button id="prevCommentPageBtn" type="button" class="btn btn-sm">上一頁</button>
+                    <span id="commentPageInfo" class="page-info">第 1 / 1 頁</span>
+                    <button id="nextCommentPageBtn" type="button" class="btn btn-sm">下一頁</button>
+                </nav>
             </section>
         </div>
     </main>
 
+    <div id="editCommentModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="editCommentModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                </div>
+                <h2 id="editCommentModalTitle" class="modal-title">編輯留言</h2>
+            </div>
+            <form id="editCommentForm" class="modal-form">
+                <div class="field">
+                    <label for="editCommentTextInput">留言內容</label>
+                    <textarea id="editCommentTextInput" rows="4" maxlength="1000" required></textarea>
+                    <span id="editCommentCharCount" class="char-counter">0 / 1000</span>
+                </div>
+                <p id="editCommentError" class="form-error is-hidden"></p>
+                <div class="modal-actions">
+                    <button id="editCommentCancelBtn" type="button" class="btn">取消</button>
+                    <button id="editCommentSaveBtn" type="submit" class="btn btn-primary">儲存變更</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="deleteCommentModal" class="modal-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="deleteCommentModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-icon modal-icon-danger">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" x2="12" y1="8" y2="12"></line>
+                        <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                    </svg>
+                </div>
+                <h2 id="deleteCommentModalTitle" class="modal-title">刪除留言</h2>
+            </div>
+            <p class="modal-message">確定要刪除這則留言嗎？此動作無法復原。</p>
+            <p id="deleteCommentError" class="form-error is-hidden"></p>
+            <div class="modal-actions">
+                <button id="deleteCommentCancelBtn" type="button" class="btn">取消</button>
+                <button id="deleteCommentConfirmBtn" type="button" class="btn btn-danger-solid">確認刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="router.js"></script>
     <script src="comment.js"></script>
 </body>
 </html>

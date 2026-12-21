@@ -60,6 +60,15 @@
                 <h1 id="examPageTitle">考古題列表</h1>
                 <p id="examPageSubtitle">正在讀取課程資訊...</p>
             </div>
+            <div class="hero-actions">
+                <button id="openAddExamBtn" type="button" class="btn btn-primary">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="12" x2="12" y1="5" y2="19"></line>
+                        <line x1="5" x2="19" y1="12" y2="12"></line>
+                    </svg>
+                    <span>新增考古題</span>
+                </button>
+            </div>
         </section>
 
         <section id="guestBanner" class="guest-banner is-hidden">
@@ -69,9 +78,38 @@
                     <line x1="12" x2="12" y1="16" y2="12"></line>
                     <line x1="12" x2="12.01" y1="8" y2="8"></line>
                 </svg>
-                <span>目前為匿名瀏覽模式，可自由檢視考古題內容。</span>
+                <span>目前為匿名瀏覽模式，可自由檢視考古題；如需新增、編輯或刪除試題，請先登入帳號。</span>
             </div>
             <a href="test_2.0.html" class="btn btn-sm btn-outline-primary">前往登入</a>
+        </section>
+
+        <section class="toolbar-card">
+            <form id="filterForm" class="search-grid">
+                <div class="field">
+                    <label for="filterYear">學期（完整相符）</label>
+                    <input id="filterYear" type="text" placeholder="例如：113-1" />
+                </div>
+                <div class="field">
+                    <label for="filterType">考試類型</label>
+                    <select id="filterType">
+                        <option value="">全部類型</option>
+                        <option value="期中考">期中考</option>
+                        <option value="期末考">期末考</option>
+                        <option value="小考">小考</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="search-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+                        </svg>
+                        <span>篩選</span>
+                    </button>
+                    <button id="resetFilterBtn" type="button" class="btn">清除</button>
+                </div>
+            </form>
         </section>
 
         <section class="exams-section">
@@ -80,7 +118,7 @@
                     <h2 class="section-title">歷屆考古題</h2>
                     <span id="examCount" class="count-badge">0 筆</span>
                 </div>
-                <span class="list-hint">點擊「查看詳情與留言」進入單篇討論頁</span>
+                <span class="list-hint">點擊「查看詳情與留言」進入完整題目與討論頁</span>
             </div>
 
             <div id="loadingState" class="state-box is-hidden">
@@ -90,7 +128,7 @@
                     </svg>
                 </div>
                 <h3>正在載入考古題...</h3>
-                <p>請稍候片刻</p>
+                <p>若伺服器剛喚醒，首次載入可能需 30～60 秒</p>
             </div>
 
             <div id="errorState" class="state-box state-error is-hidden">
@@ -102,7 +140,7 @@
                     </svg>
                 </div>
                 <h3>無法取得考古題</h3>
-                <p id="errorStateMessage">請確認 API 函式已正確載入或稍後再試。</p>
+                <p id="errorStateMessage">後端伺服器目前無回應或發生異常，請稍後再試。</p>
                 <button id="retryLoadBtn" type="button" class="btn btn-primary">重新載入</button>
             </div>
 
@@ -113,14 +151,84 @@
                         <polyline points="14 2 14 8 20 8"></polyline>
                     </svg>
                 </div>
-                <h3>目前還沒有考古題</h3>
-                <p>這門課程暫無試題資料。</p>
+                <h3>目前還沒有符合條件的考古題</h3>
+                <p>可以調整篩選條件，或新增一份試題。</p>
             </div>
 
             <div id="examList" class="exam-list"></div>
+
+            <nav id="pagination" class="pagination is-hidden" aria-label="考古題分頁">
+                <button id="prevPageBtn" type="button" class="btn btn-sm">上一頁</button>
+                <span id="pageInfo" class="page-info">第 1 / 1 頁</span>
+                <button id="nextPageBtn" type="button" class="btn btn-sm">下一頁</button>
+            </nav>
         </section>
     </main>
 
+    <div id="examModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="examModalTitle">
+        <div class="modal-box modal-box-wide">
+            <div class="modal-header">
+                <div class="modal-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                </div>
+                <h2 id="examModalTitle" class="modal-title">新增考古題</h2>
+            </div>
+            <form id="examForm" class="modal-form">
+                <div class="form-row-2">
+                    <div class="field">
+                        <label for="examYearInput">學期</label>
+                        <input id="examYearInput" type="text" placeholder="例如：113-1" required />
+                    </div>
+                    <div class="field">
+                        <label for="examTypeInput">考試類型</label>
+                        <select id="examTypeInput" required>
+                            <option value="期中考">期中考</option>
+                            <option value="期末考">期末考</option>
+                            <option value="小考">小考</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="examContentInput">試題內容（JSON 物件或陣列）</label>
+                    <textarea id="examContentInput" class="json-textarea" rows="10" required></textarea>
+                    <span class="form-hint">後端要求 content 必須為 JSON 物件（{...}）或陣列（[...]），不能是純文字字串。</span>
+                </div>
+                <p id="examFormError" class="form-error is-hidden"></p>
+                <div class="modal-actions">
+                    <button id="examCancelBtn" type="button" class="btn">取消</button>
+                    <button id="examSaveBtn" type="submit" class="btn btn-primary">儲存考古題</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="deleteExamModal" class="modal-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="deleteExamModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-icon modal-icon-danger">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" x2="12" y1="8" y2="12"></line>
+                        <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                    </svg>
+                </div>
+                <h2 id="deleteExamModalTitle" class="modal-title">刪除考古題</h2>
+            </div>
+            <p id="deleteExamModalMessage" class="modal-message">確定要刪除這份考古題嗎？這會連同底下所有留言一併刪除。</p>
+            <p id="deleteExamModalError" class="form-error is-hidden"></p>
+            <div class="modal-actions">
+                <button id="deleteExamCancelBtn" type="button" class="btn">取消</button>
+                <button id="deleteExamConfirmBtn" type="button" class="btn btn-danger-solid">確認刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="router.js"></script>
     <script src="exam.js"></script>
 </body>
 </html>
