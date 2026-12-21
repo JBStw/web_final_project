@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>考古題詳情與留言 - NTOU 考古題題庫</title>
+    <script>
+        if (!localStorage.getItem("token") && localStorage.getItem("isGuest") !== "true") {
+            window.location.replace("test_2.0.html");
+        }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="lesson.html">
+                <div class="brand-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-title">NTOU 考古題題庫</span>
+                    <span class="brand-subtitle">課程與歷屆試題平台</span>
+                </div>
+            </a>
+
+            <div class="topbar-actions">
+                <div id="userBadge" class="status-badge">
+                    <span class="status-dot"></span>
+                    <span id="userStatus">未登入</span>
+                </div>
+                <button id="logoutBtn" type="button" class="btn btn-danger-soft btn-sm">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" x2="9" y1="12" y2="12"></line>
+                    </svg>
+                    <span id="logoutText">登出</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <nav class="back-nav">
+            <a id="backToExamsLink" href="lesson.html" class="back-link">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <line x1="19" x2="5" y1="12" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span id="backLinkText">返回課程列表</span>
+            </a>
+        </nav>
+
+        <section id="loadingState" class="state-box is-hidden">
+            <div class="state-icon">
+                <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+                </svg>
+            </div>
+            <h3>正在載入考古題與留言...</h3>
+            <p>請稍候片刻</p>
+        </section>
+
+        <section id="errorState" class="state-box state-error is-hidden">
+            <div class="state-icon">
+                <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" x2="12" y1="8" y2="12"></line>
+                    <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                </svg>
+            </div>
+            <h3>無法取得內容</h3>
+            <p id="errorStateMessage">請確認 API 函式已正確載入或稍後再試。</p>
+            <button id="retryLoadBtn" type="button" class="btn btn-primary">重新載入</button>
+        </section>
+
+        <div id="contentWrapper" class="is-hidden">
+            <article class="exam-detail-card">
+                <header class="exam-detail-header">
+                    <span id="examCourseBadge" class="lesson-badge">考古題</span>
+                    <h1 id="examTitle"></h1>
+                    <div id="examMeta" class="exam-detail-meta"></div>
+                </header>
+                <div id="examContent" class="exam-detail-content"></div>
+            </article>
+
+            <section class="comments-section">
+                <div class="list-header">
+                    <div class="list-title-group">
+                        <h2 class="section-title">討論與留言</h2>
+                        <span id="commentCount" class="count-badge">0 則</span>
+                    </div>
+                </div>
+
+                <div id="commentEmptyState" class="state-box is-hidden">
+                    <h3>目前還沒有留言</h3>
+                    <p>歡迎之後串接留言表單參與討論。</p>
+                </div>
+
+                <div id="commentList" class="comment-list"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="comment.js"></script>
+</body>
+</html>

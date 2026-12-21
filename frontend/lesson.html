@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>課程列表 - NTOU 考古題題庫</title>
+    <script>
+        if (!localStorage.getItem("token") && localStorage.getItem("isGuest") !== "true") {
+            window.location.replace("test_2.0.html");
+        }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="lesson.html">
+                <div class="brand-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-title">NTOU 考古題題庫</span>
+                    <span class="brand-subtitle">課程與歷屆試題平台</span>
+                </div>
+            </a>
+
+            <div class="topbar-actions">
+                <div id="userBadge" class="status-badge">
+                    <span class="status-dot"></span>
+                    <span id="userStatus">未登入</span>
+                </div>
+                <button id="logoutBtn" type="button" class="btn btn-danger-soft btn-sm">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" x2="9" y1="12" y2="12"></line>
+                    </svg>
+                    <span id="logoutText">登出</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <section class="page-hero">
+            <div class="hero-copy">
+                <h1>課程列表</h1>
+                <p>選擇課程與授課老師，瀏覽歷屆考古題與討論留言</p>
+            </div>
+            <div class="hero-actions">
+                <button id="openAddLessonBtn" type="button" class="btn btn-primary">
+                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="12" x2="12" y1="5" y2="19"></line>
+                        <line x1="5" x2="19" y1="12" y2="12"></line>
+                    </svg>
+                    <span>新增課程</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="guestBanner" class="guest-banner is-hidden">
+            <div class="guest-banner-copy">
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" x2="12" y1="16" y2="12"></line>
+                    <line x1="12" x2="12.01" y1="8" y2="8"></line>
+                </svg>
+                <span>目前為匿名瀏覽模式，可自由檢視課程與考古題；如需新增、編輯或刪除課程，請先登入帳號。</span>
+            </div>
+            <a href="test_2.0.html" class="btn btn-sm btn-outline-primary">前往登入</a>
+        </section>
+
+        <section class="toolbar-card">
+            <form id="searchForm" class="search-grid">
+                <div class="field">
+                    <label for="searchLesson">課程名稱</label>
+                    <input id="searchLesson" type="text" placeholder="例如：資料結構" />
+                </div>
+                <div class="field">
+                    <label for="searchTeacher">授課老師</label>
+                    <input id="searchTeacher" type="text" placeholder="例如：王老師" />
+                </div>
+                <div class="search-actions">
+                    <button id="searchBtn" type="submit" class="btn btn-primary">
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+                        </svg>
+                        <span>搜尋</span>
+                    </button>
+                    <button id="resetSearchBtn" type="button" class="btn">清除</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="lessons-section">
+            <div class="list-header">
+                <div class="list-title-group">
+                    <h2 class="section-title">所有課程</h2>
+                    <span id="resultCount" class="count-badge">0 門課程</span>
+                </div>
+                <span class="list-hint">點擊「查看考古題」進入該課程試題頁</span>
+            </div>
+
+            <div id="loadingState" class="state-box is-hidden">
+                <div class="state-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+                    </svg>
+                </div>
+                <h3>正在載入課程資料...</h3>
+                <p>請稍候片刻</p>
+            </div>
+
+            <div id="errorState" class="state-box state-error is-hidden">
+                <div class="state-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" x2="12" y1="8" y2="12"></line>
+                        <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                    </svg>
+                </div>
+                <h3>無法取得課程清單</h3>
+                <p id="errorStateMessage">後端伺服器目前無回應或發生異常，請稍後再試。</p>
+                <button id="retryLoadBtn" type="button" class="btn btn-primary">重新載入</button>
+            </div>
+
+            <div id="emptyState" class="state-box is-hidden">
+                <div class="state-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+                    </svg>
+                </div>
+                <h3>找不到符合條件的課程</h3>
+                <p>可以試試其他關鍵字，或新增一門課程。</p>
+            </div>
+
+            <div id="lessonList" class="lesson-grid"></div>
+        </section>
+
+        <footer class="page-footer">
+            <div class="health-pill">
+                <span id="healthDot" class="health-dot"></span>
+                <span id="status">正在檢查後端...</span>
+            </div>
+            <span class="footer-note">NTOU 考古題題庫系統</span>
+        </footer>
+    </main>
+
+    <div id="lessonModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="lessonModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-icon">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                </div>
+                <h2 id="lessonModalTitle" class="modal-title">新增課程</h2>
+            </div>
+            <form id="lessonForm" class="modal-form">
+                <div class="field">
+                    <label for="lessonNameInput">課程名稱</label>
+                    <input id="lessonNameInput" type="text" placeholder="請輸入課程名稱" required />
+                </div>
+                <div class="field">
+                    <label for="teacherNameInput">授課老師</label>
+                    <input id="teacherNameInput" type="text" placeholder="請輸入授課老師" required />
+                </div>
+                <p id="lessonFormError" class="form-error is-hidden"></p>
+                <div class="modal-actions">
+                    <button id="lessonCancelBtn" type="button" class="btn">取消</button>
+                    <button id="lessonSaveBtn" type="submit" class="btn btn-primary">儲存課程</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-icon modal-icon-danger">
+                    <svg class="icon icon-lg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" x2="12" y1="8" y2="12"></line>
+                        <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                    </svg>
+                </div>
+                <h2 id="deleteModalTitle" class="modal-title">刪除課程</h2>
+            </div>
+            <p id="deleteModalMessage" class="modal-message">確定要刪除這門課程嗎？此動作無法復原。</p>
+            <p id="deleteModalError" class="form-error is-hidden"></p>
+            <div class="modal-actions">
+                <button id="deleteCancelBtn" type="button" class="btn">取消</button>
+                <button id="deleteConfirmBtn" type="button" class="btn btn-danger-solid">確認刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="lesson.js"></script>
+</body>
+</html>
