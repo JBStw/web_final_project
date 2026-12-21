@@ -1,4 +1,4 @@
-const API_URL = "https://web-final-project-testing-login.onrender.com";
+const API_URL = "https://web-final-project-eeho.onrender.com";
 const REQUEST_TIMEOUT_MS = 65000;
 
 async function request(path, { method = "GET", body, token, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
