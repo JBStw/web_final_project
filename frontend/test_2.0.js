@@ -195,7 +195,7 @@ async function handleLogin() {
             localStorage.removeItem("isGuest");
             updateStatus();
             navigating = true;
-            window.location.href = "index.html";
+            window.location.href = "lesson.html";
             return;
         }
 
@@ -223,7 +223,7 @@ async function handleGuestLogin() {
             localStorage.removeItem("username");
             localStorage.setItem("isGuest", "true");
             navigating = true;
-            window.location.href = "index.html";
+            window.location.href = "lesson.html";
             return;
         }
 
