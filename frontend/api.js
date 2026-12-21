@@ -72,7 +72,7 @@ function initAuthBar({ showGuestBanner = false, hideOnGuest = [] } = {}) {
             localStorage.removeItem("token");
             localStorage.removeItem("username");
             localStorage.removeItem("isGuest");
-            window.location.replace("test_2.0.html");
+            window.location.replace("login.html");
         };
     }
 }
@@ -81,7 +81,7 @@ function handleUnauthorized() {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
     alert("登入已失效，請重新登入。");
-    window.location.replace("test_2.0.html");
+    window.location.replace("login.html");
 }
 
 function getApiErrorMessage(result, fallback) {
