@@ -43,7 +43,7 @@
 - branch: 選擇 /frontend
 
 ## API 文件摘要
-[開啟API的md說明檔](https://github.com/JBStw/web_final_project/blob/main/README.md)
+[開啟API的md說明檔](https://github.com/JBStw/web_final_project/blob/main/API_FUNCTION.md)
 
 ## AI工具說明
 - gemini, claude
