@@ -25,3 +25,36 @@
 - 資料庫使用: User_accounts/Lessons/Exams/Comment/Note collection，Note是最初未來測試的(未來開發新功能也可能會用到，所以還保留著)
 - 後端: 不含測試路由共有20個路由，每一個collection包含五個路由(CRUD and ReadAll)
 - 部署: 前後端接架在render上，資料庫建立在MongoDB上
+
+## 環境設定與啟動步驟
+- 後端架在render上
+- 分支都選擇main
+  
+### 步驟
+- branch: 選擇 /backend
+- build command: 輸入 npm install
+- start cammand: 輸入 npm start
+
+### 環境設定 (填入自己的金鑰)
+- JWT_SECRET
+- MONGODB_URI
+
+### 前端
+- branch: 選擇 /frontend
+
+## API 文件摘要
+[開啟API的md說明檔](https://github.com/JBStw/web_final_project/blob/main/README.md)
+
+## AI工具說明
+- gemini, claude
+- 路由結構撰寫
+- js動態生成html的教學
+- 格式問題
+
+## 系統架構
+- 使用者端：前台網站、登入畫面
+- 後端：後端 API、處理前端請求(登入後發放token、登入請求、修改刪除權限利用token核對、詳細請看API文件摘要)
+- 資料與儲存：mongoDB配合後端陸游的撰寫
+
+
+
